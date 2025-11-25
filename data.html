@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Smart E‑Learning Platform (Demo)</title>
+  <meta name="description" content="Front-end only demo of an e-learning platform (HTML/CSS/JS). Uses local JSON + localStorage." />
+
+  <style>
+    :root{
+      --bg:#f6f8fb; --card:#ffffff; --muted:#6b7280; --accent:#4f46e5; --accent-2:#06b6d4;
+      --rounded:12px; --shadow: 0 6px 18px rgba(17,24,39,0.06);
+      --max-width:1100px; --gap:18px;
+      --transition:200ms ease;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:#0f172a;line-height:1.45}
+    .container{max-width:var(--max-width);margin:28px auto;padding:0 18px}
+
+    header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .brand{display:flex;align-items:center;gap:12px}
+    .logo{width:48px;height:48px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:flex;align-items:center;justify-content:center;color:white;font-weight:700}
+    nav{display:flex;gap:12px;align-items:center}
+    nav a{color:var(--muted);text-decoration:none;padding:8px;border-radius:8px}
+    nav a.active{background:rgba(79,70,229,0.1);color:var(--accent)}
+
+    .hero{display:grid;grid-template-columns:1fr 420px;gap:24px;align-items:center;margin-top:18px}
+    .hero-card{background:var(--card);padding:28px;border-radius:var(--rounded);box-shadow:var(--shadow)}
+    .hero h1{margin:0 0 8px;font-size:28px}
+    .hero p{margin:0 0 14px;color:var(--muted)}
+    .btn{display:inline-block;padding:10px 14px;border-radius:10px;text-decoration:none;border:none;cursor:pointer;transition:var(--transition)}
+    .btn-primary{background:var(--accent);color:white}
+    .btn-ghost{background:transparent;border:1px solid rgba(15,23,42,0.06)}
+
+    .search-row{display:flex;gap:12px;margin-top:14px}
+    .search-row input, .search-row select{flex:1;padding:10px;border-radius:10px;border:1px solid #e6eef8}
+
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:var(--gap);margin-top:18px}
+    .card{background:var(--card);padding:14px;border-radius:14px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:12px;transition:transform 180ms}
+    .card:hover{transform:translateY(-6px)}
+    .card img{width:100%;height:120px;object-fit:cover;border-radius:10px}
+    .card .meta{display:flex;justify-content:space-between;align-items:center}
+    .card .title{font-weight:600}
+    .tags{display:flex;gap:8px;flex-wrap:wrap}
+    .tag{font-size:12px;padding:6px 8px;background:#f1f5f9;border-radius:999px;color:var(--muted)}
+
+    .footer{margin:36px 0 80px;color:var(--muted);text-align:center}
+
+    /* modal */
+    .overlay{position:fixed;inset:0;background:rgba(2,6,23,0.5);display:none;align-items:center;justify-content:center;padding:18px}
+    .overlay.open{display:flex}
+    .modal{background:var(--card);width:100%;max-width:920px;border-radius:14px;padding:18px;box-shadow:0 20px 40px rgba(2,6,23,0.2)}
+    .modal .modal-head{display:flex;justify-content:space-between;align-items:center}
+    .modal .modal-body{margin-top:12px}
+
+    /* dashboard */
+    .dashboard{display:grid;grid-template-columns:320px 1fr;gap:18px}
+    .progress{background:#e6eef8;border-radius:999px;height:14px;overflow:hidden}
+    .progress > span{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent-2));width:0%;transition:width 600ms}
+
+    /* responsive */
+    @media (max-width:900px){
+      .hero{grid-template-columns:1fr}
+      .dashboard{grid-template-columns:1fr}
+    }
+
+    /* small helpers */
+    .muted{color:var(--muted);font-size:14px}
+    .flex{display:flex;align-items:center}
+    .space-between{display:flex;justify-content:space-between;align-items:center}
+
+    /* accessibility focus */
+    a:focus, button:focus, input:focus, select:focus{outline:3px solid rgba(99,102,241,0.18);outline-offset:2px}
+
+    /* small notices */
+    .no-js{background:#fee2e2;color:#991b1b;padding:8px;border-radius:8px;margin-bottom:12px}
+  </style>
+</head>
+<body>
+  <noscript><div class="container"><div class="no-js">This demo requires JavaScript to function. Please enable JavaScript in your browser.</div></div></noscript>
+
+  <header class="container">
+    <div class="brand">
+      <div class="logo">SE</div>
+      <div>
+        <div style="font-weight:700">Smart E‑Learning</div>
+        <div class="muted" style="font-size:12px">Front‑end demo • local data</div>
+      </div>
+    </div>
+
+    <nav>
+      <a href="#" id="nav-home" class="active">Home</a>
+      <a href="#" id="nav-courses">Courses</a>
+      <a href="#" id="nav-dashboard">Dashboard</a>
+      <a href="#" id="nav-profile">Profile</a>
+      <a href="#" id="nav-admin">Instructor</a>
+    </nav>
+  </header>
+
+  <main class="container" id="app">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="hero-card" aria-labelledby="hero-title">
+        <h1 id="hero-title">Learn anything, build everything.</h1>
+        <p>Interactive front-end demo of an e-learning platform. Browse courses, enroll, take quizzes and track progress — all stored locally in your browser.</p>
+        <div class="search-row">
+          <input id="searchInput" type="search" placeholder="Search courses by title or topic" aria-label="Search courses" />
+          <select id="filterCategory" aria-label="Filter by category">
+            <option value="all">All categories</option>
+          </select>
+          <button class="btn btn-primary" id="exploreBtn">Explore Courses</button>
+        </div>
+
+        <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn btn-ghost" id="sortNewest">Newest</button>
+          <button class="btn btn-ghost" id="sortPopular">Most Popular</button>
+        </div>
+      </div>
+
+      <aside>
+        <div class="hero-card">
+          <h3 style="margin:0 0 6px">Featured</h3>
+          <div class="muted">Handpicked starter course to begin — includes video lesson + quiz.</div>
+          <div style="margin-top:12px">
+            <img id="featuredImg" src="" alt="Featured course image" style="width:100%;height:160px;object-fit:cover;border-radius:10px" />
+            <div style="margin-top:10px" class="space-between">
+              <div>
+                <div id="featuredTitle" style="font-weight:700">—</div>
+                <div class="muted" id="featuredMeta">—</div>
+              </div>
+              <div><button class="btn btn-primary" id="featuredView">View</button></div>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <!-- Courses list -->
+    <section style="margin-top:22px">
+      <div class="space-between">
+        <h2 style="margin:0">Courses</h2>
+        <div class="muted" id="coursesCount">0 courses</div>
+      </div>
+
+      <div id="coursesGrid" class="grid" aria-live="polite" style="margin-top:12px"></div>
+      <div style="text-align:center;margin-top:12px"><button class="btn btn-ghost" id="loadMore">Load more</button></div>
+    </section>
+
+    <!-- Modal (course detail / quiz) -->
+    <div id="overlay" class="overlay" aria-hidden="true">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <div class="modal-head">
+          <div>
+            <h3 id="modalTitle">Course Title</h3>
+            <div class="muted" id="modalSub">Instructor • Rating • Length</div>
+          </div>
+          <div><button id="closeModal" class="btn">Close</button></div>
+        </div>
+        <div class="modal-body" id="modalBody"></div>
+      </div>
+    </div>
+
+    <!-- Dashboard / Profile / Admin hidden areas will be shown dynamically -->
+    <section id="dashboardView" style="display:none;margin-top:18px">
+      <div class="dashboard">
+        <aside class="hero-card">
+          <h3 style="margin:0 0 8px">Your Courses</h3>
+          <div class="muted">Enrolled courses and quick progress</div>
+          <div id="enrolledList" style="margin-top:14px;display:flex;flex-direction:column;gap:10px"></div>
+        </aside>
+
+        <div class="hero-card">
+          <h3 style="margin:0 0 8px">Course Details</h3>
+          <div id="dashboardDetails" class="muted">Select a course to see lessons and progress</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="profileView" style="display:none;margin-top:18px">
+      <div class="hero-card">
+        <h3>Profile</h3>
+        <form id="profileForm">
+          <label for="pname">Name</label><br>
+          <input id="pname" type="text" required style="padding:8px;border-radius:8px;border:1px solid #e6eef8;width:100%" />
+          <div style="height:10px"></div>
+          <label for="pemail">Email</label><br>
+          <input id="pemail" type="email" required style="padding:8px;border-radius:8px;border:1px solid #e6eef8;width:100%" />
+          <div style="height:12px"></div>
+          <button class="btn btn-primary" type="submit">Save Profile</button>
+        </form>
+
+        <div style="margin-top:18px">
+          <h4>Quiz History</h4>
+          <div id="quizHistory" class="muted">No attempts yet</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="adminView" style="display:none;margin-top:18px">
+      <div class="hero-card">
+        <h3>Mock Instructor – Add Course</h3>
+        <form id="adminForm">
+          <input id="c_title" placeholder="Course title" required style="padding:8px;border-radius:8px;border:1px solid #e6eef8;width:100%" />
+          <div style="height:10px"></div>
+          <input id="c_instructor" placeholder="Instructor" required style="padding:8px;border-radius:8px;border:1px solid #e6eef8;width:100%" />
+          <div style="height:10px"></div>
+          <input id="c_category" placeholder="Category" required style="padding:8px;border-radius:8px;border:1px solid #e6eef8;width:100%" />
+          <div style="height:10px"></div>
+          <input id="c_image" placeholder="Image URL (or leave blank)" style="padding:8px;border-radius:8px;border:1px solid #e6eef8;width:100%" />
+          <div style="height:10px"></div>
+          <textarea id="c_desc" placeholder="Short description" rows="3" style="padding:8px;border-radius:8px;border:1px solid #e6eef8;width:100%"></textarea>
+          <div style="height:10px"></div>
+          <button class="btn btn-primary" type="submit">Add course</button>
+        </form>
+      </div>
+    </section>
+
+    <div class="footer">Made with ❤️ — Local demo. Data stored only in your browser (localStorage).</div>
+  </main>
+
+  <script>
+    /* =========== Sample Data (could be replaced by localStorage courses) =========== */
+    const SAMPLE_COURSES = [
+      {
+        id: 'c_js_basics', title: 'JavaScript Fundamentals', instructor: 'A. Kumar', category: 'Programming', rating: 4.7, length:'3h 20m', image:'https://images.unsplash.com/photo-1587620962725-abab7fe55159?q=80&w=1200&auto=format&fit=crop&ixlib=rb-4.0.3&s=1e3a2b0b0f94f8e7ec6b1d8b3d7a9a9a',
+        popular: true,
+        syllabus:[{title:'Introduction',lessons:[{title:'What is JS?',video:'https://www.youtube.com/embed/hdI2bqOjy3c'}]},{title:'Basics',lessons:[{title:'Variables & Types',video:''},{title:'Functions',video:''}] }],
+        quiz:[{q:'Which is a primitive type in JS?',options:['Object','Function','String','Array'],answer:2}],
+        desc:'Beginner friendly course to learn JavaScript basics.'
+      },
+      {
+        id: 'c_html_css', title: 'HTML & CSS for Beginners', instructor: 'S. Nair', category: 'Web', rating: 4.5, length:'2h 10m', image:'https://images.unsplash.com/photo-1526378726262-f3a6f6b2a0d8?q=80&w=1200&auto=format&fit=crop&ixlib=rb-4.0.3&s=4f8e5b1bfe4b4b0f',
+        popular: false,
+        syllabus:[{title:'HTML Basics',lessons:[{title:'Elements & Structure',video:''}] }],
+        quiz:[{q:'Which tag creates a link?',options:['<div>','<a>','<p>','<link>'],answer:1}],
+        desc:'Learn to structure pages with HTML and style with CSS.'
+      },
+      {
+        id: 'c_data_analytics', title: 'Intro to Data Analytics', instructor: 'R. Mehta', category: 'Data', rating: 4.6, length:'4h 0m', image:'https://images.unsplash.com/photo-1556157382-97eda2d62296?q=80&w=1200&auto=format&fit=crop&ixlib=rb-4.0.3&s=71a1b1f4e7a1b2a0',
+        popular: true,
+        syllabus:[{title:'Overview',lessons:[{title:'What is Data Analytics?',video:''}] }],
+        quiz:[{q:'What is ETL?',options:['Extract Transform Load','Encrypt Transfer Load','Evaluate Test Loop','None'],answer:0}],
+        desc:'Basics of analytics, ETL and simple visualization.'
+      }
+    ];
+
+    /* ======= Storage helpers ======= */
+    function read(key, fallback){ try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback } catch(e){return fallback} }
+    function write(key, val){ localStorage.setItem(key, JSON.stringify(val)) }
+
+    // initialize courses from localStorage or sample
+    let COURSES = read('se_courses', null);
+    if(!COURSES){ COURSES = SAMPLE_COURSES; write('se_courses', COURSES) }
+
+    // user profile and state
+    let USER = read('se_user', {name:'Guest',email:''});
+    let ENROLL = read('se_enrollments', {}); // {courseId: {enrolledAt, progress}} progress: 0-100
+    let PROGRESS = read('se_progress', {}); // {courseId:{lessonIndex:true,...}}
+    let QUIZ = read('se_quizAttempts', {});
+
+    /* ======= DOM refs ======= */
+    const coursesGrid = document.getElementById('coursesGrid');
+    const coursesCount = document.getElementById('coursesCount');
+    const searchInput = document.getElementById('searchInput');
+    const filterCategory = document.getElementById('filterCategory');
+    const overlay = document.getElementById('overlay');
+    const modalBody = document.getElementById('modalBody');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalSub = document.getElementById('modalSub');
+    const closeModal = document.getElementById('closeModal');
+    const exploreBtn = document.getElementById('exploreBtn');
+    const featuredImg = document.getElementById('featuredImg');
+    const featuredTitle = document.getElementById('featuredTitle');
+    const featuredMeta = document.getElementById('featuredMeta');
+    const featuredView = document.getElementById('featuredView');
+
+    const navHome = document.getElementById('nav-home');
+    const navCourses = document.getElementById('nav-courses');
+    const navDashboard = document.getElementById('nav-dashboard');
+    const navProfile = document.getElementById('nav-profile');
+    const navAdmin = document.getElementById('nav-admin');
+
+    const dashboardView = document.getElementById('dashboardView');
+    const profileView = document.getElementById('profileView');
+    const adminView = document.getElementById('adminView');
+
+    const enrolledList = document.getElementById('enrolledList');
+    const dashboardDetails = document.getElementById('dashboardDetails');
+
+    const profileForm = document.getElementById('profileForm');
+    const pname = document.getElementById('pname');
+    const pemail = document.getElementById('pemail');
+    const quizHistory = document.getElementById('quizHistory');
+
+    const adminForm = document.getElementById('adminForm');
+
+    /* ======= UI state ======= */
+    let visibleCount = 6; // load more
+    let currentSort = 'newest';
+    let selectedCourse = null;
+
+    /* ======= Helpers ======= */
+    function formatCount(n){ return n + (n===1? ' course':' courses') }
+
+    function getAllCategories(){ const set = new Set(COURSES.map(c=>c.category)); return ['All',...Array.from(set)] }
+
+    function renderFilters(){ const cats = getAllCategories(); filterCategory.innerHTML = '';
+      cats.forEach(cat=>{ const opt = document.createElement('option'); opt.value=cat.toLowerCase(); opt.textContent=cat; filterCategory.appendChild(opt) }) }
+
+    function renderFeatured(){ const f = COURSES.find(c=>c.popular) || COURSES[0]; if(!f) return; featuredImg.src = f.image || ''; featuredTitle.textContent = f.title; featuredMeta.textContent = `${f.instructor} • ${f.rating} ⭐ • ${f.length}`; featuredView.onclick = ()=> openCourseModal(f.id) }
+
+    function sortCourses(list){ if(currentSort==='popular') return list.slice().sort((a,b)=> (b.popular?1:0)-(a.popular?1:0)); return list.slice().sort((a,b)=> b.title.localeCompare(a.title)) }
+
+    function filterAndSearch(){ const q = searchInput.value.trim().toLowerCase(); const cat = filterCategory.value; let result = COURSES.slice(); if(cat && cat!=='all') result = result.filter(c=>c.category.toLowerCase()===cat); if(q) result = result.filter(c=> (c.title+c.desc+c.category).toLowerCase().includes(q)); result = sortCourses(result); return result }
+
+    function renderCourses(){ const arr = filterAndSearch(); coursesGrid.innerHTML=''; const toShow = arr.slice(0,visibleCount);
+      toShow.forEach(c=>{
+        const el = document.createElement('article'); el.className='card'; el.setAttribute('role','article');
+        el.innerHTML = `
+          <img src="${c.image}" alt="${c.title} image" />
+          <div>
+            <div class="meta"><div class="title">${c.title}</div><div class="muted">${c.rating} ⭐</div></div>
+            <div class="muted" style="font-size:13px">${c.instructor} • ${c.length}</div>
+            <p class="muted" style="margin:8px 0 0;min-height:36px">${c.desc}</p>
+            <div style="margin-top:10px;display:flex;gap:8px;justify-content:space-between;align-items:center">
+              <div class="tags"><span class="tag">${c.category}</span></div>
+              <div style="display:flex;gap:8px"><button class="btn" data-action="view" data-id="${c.id}">View</button><button class="btn btn-primary" data-action="enroll" data-id="${c.id}">Enroll</button></div>
+            </div>
+          </div>
+        `;
+        coursesGrid.appendChild(el)
+      })
+      coursesCount.textContent = formatCount(arr.length)
+    }
+
+    /* ======= Modal & course detail ======= */
+    function openModal(){ overlay.classList.add('open'); overlay.setAttribute('aria-hidden', 'false') }
+    function closeModalFn(){ overlay.classList.remove('open'); overlay.setAttribute('aria-hidden', 'true'); modalBody.innerHTML=''; modalTitle.textContent=''; modalSub.textContent=''; selectedCourse=null }
+    closeModal.addEventListener('click', closeModalFn);
+    overlay.addEventListener('click', (e)=>{ if(e.target===overlay) closeModalFn() })
+
+    function openCourseModal(courseId){ const course = COURSES.find(x=>x.id===courseId); if(!course) return; selectedCourse = course; modalTitle.textContent = course.title; modalSub.textContent = `${course.instructor} • ${course.rating} ⭐ • ${course.length}`;
+      modalBody.innerHTML = `
+        <p class="muted">${course.desc}</p>
+        <div style="margin-top:12px"><strong>Syllabus</strong></div>
+        <div id="syllabusList" style="margin-top:8px"></div>
+        <div style="margin-top:12px;display:flex;gap:8px"><button id="enrollBtn" class="btn btn-primary">Enroll</button><button id="startBtn" class="btn">Start Course</button><button id="quizBtn" class="btn">Take Quiz</button></div>
+      `;
+      const syllabusList = modalBody.querySelector('#syllabusList');
+      course.syllabus.forEach((s,i)=>{ const sec = document.createElement('div'); sec.innerHTML = `<div style="margin-top:8px"><strong>${i+1}. ${s.title}</strong></div>`; s.lessons.forEach((ls,j)=>{ const btnVideo = ls.video ? `<button class="btn" data-video="${encodeURIComponent(ls.video)}">Play</button>` : ''; const done = (PROGRESS[course.id] && PROGRESS[course.id][`${i}_${j}`]) ? '✅' : ''; sec.innerHTML += `<div style="margin:6px 0;padding:8px;background:#fbfdff;border-radius:8px;display:flex;justify-content:space-between;align-items:center"><div>${ls.title} ${done}</div><div style="display:flex;gap:8px">${btnVideo}<button class="btn" data-mark="${i}_${j}">Mark complete</button></div></div>` }) ; syllabusList.appendChild(sec) })
+
+      modalBody.querySelectorAll('[data-video]').forEach(b=> b.addEventListener('click', ()=>{ const url = decodeURIComponent(b.dataset.video); modalBody.insertAdjacentHTML('beforeend', `<div style="margin-top:12px"><iframe width="100%" height="350" src="${url}" title="Lesson video" frameborder="0" allowfullscreen></iframe></div>`) }))
+
+      modalBody.querySelector('#enrollBtn').addEventListener('click', ()=> enrollCourse(course.id));
+      modalBody.querySelector('#startBtn').addEventListener('click', ()=> { enrollCourse(course.id); openDashboardFor(course.id) });
+      modalBody.querySelector('#quizBtn').addEventListener('click', ()=> openQuiz(course.id));
+
+      modalBody.querySelectorAll('[data-mark]').forEach(b=> b.addEventListener('click', ()=>{ const key = b.dataset.mark; markLessonComplete(course.id,key); openCourseModal(course.id) }))
+
+      openModal();
+    }
+
+    /* ======= Enroll / progress ======= */
+    function enrollCourse(courseId){ if(ENROLL[courseId]){ alert('Already enrolled'); return }
+      ENROLL[courseId] = {enrolledAt: Date.now(), progress:0}; PROGRESS[courseId] = PROGRESS[courseId] || {}; write('se_enrollments', ENROLL); write('se_progress', PROGRESS); renderEnrolled(); alert('Enrolled successfully — check Dashboard') }
+
+    function markLessonComplete(courseId, lessonKey){ PROGRESS[courseId] = PROGRESS[courseId] || {}; PROGRESS[courseId][lessonKey] = true; // recalc progress
+      const total = COURSES.find(c=>c.id===courseId).syllabus.flatMap(s=>s.lessons).length;
+      const done = Object.keys(PROGRESS[courseId]).length; ENROLL[courseId] = ENROLL[courseId] || {enrolledAt:Date.now(),progress:0}; ENROLL[courseId].progress = Math.round(done/total*100);
+      write('se_progress', PROGRESS); write('se_enrollments', ENROLL); renderEnrolled(); write('se_enrollments', ENROLL)
+    }
+
+    function renderEnrolled(){ enrolledList.innerHTML = ''; const keys = Object.keys(ENROLL || {}); if(keys.length===0) enrolledList.innerHTML = '<div class="muted">No enrolled courses yet</div>';
+      keys.forEach(id=>{ const c = COURSES.find(x=>x.id===id); if(!c) return; const el = document.createElement('div'); el.style.display='flex';el.style.justifyContent='space-between';el.style.alignItems='center'; el.style.gap='8px'; el.innerHTML = `<div><strong>${c.title}</strong><div class="muted" style="font-size:13px">${ENROLL[id].progress || 0}% complete</div></div><div style="width:140px"><div class="progress" aria-valuemin="0" aria-valuemax="100"><span style="width:${ENROLL[id].progress || 0}%"></span></div><div style="margin-top:8px;display:flex;gap:6px;justify-content:flex-end"><button class="btn" data-open="${id}">Open</button></div></div>`; enrolledList.appendChild(el) })
+      // add listeners
+      enrolledList.querySelectorAll('[data-open]').forEach(b=> b.addEventListener('click', ()=> openDashboardFor(b.dataset.open))) }
+
+    function openDashboardFor(courseId){ // show dashboard view and load course
+      showView('dashboard'); dashboardDetails.innerHTML = ''; const c = COURSES.find(x=>x.id===courseId); if(!c) return; const total = c.syllabus.flatMap(s=>s.lessons).length; const done = PROGRESS[courseId] ? Object.keys(PROGRESS[courseId]).length : 0; const percent = Math.round(done/total*100 || 0);
+      dashboardDetails.innerHTML = `<h4 style="margin-top:0">${c.title}</h4><div class="muted">${c.instructor} • ${c.length}</div><div style="margin-top:12px"><div class="muted">Progress</div><div class="progress" style="margin-top:6px"><span style="width:${percent}%"></span></div></div><div style="margin-top:12px"><strong>Lessons</strong></div>`;
+      c.syllabus.forEach((s,i)=>{ const sec = document.createElement('div'); sec.style.marginTop='8px'; sec.innerHTML = `<div style="margin-bottom:6px"><strong>${s.title}</strong></div>`; s.lessons.forEach((ls,j)=>{ const key = `${i}_${j}`; const done = (PROGRESS[courseId] && PROGRESS[courseId][key]) ? '✅' : ''; const row = document.createElement('div'); row.style.display='flex';row.style.justifyContent='space-between';row.style.alignItems='center'; row.style.padding='8px'; row.style.marginBottom='6px'; row.style.background='#fbfdff'; row.style.borderRadius='8px'; row.innerHTML = `<div>${ls.title} ${done}</div><div style="display:flex;gap:8px"><button class="btn" data-mark="${courseId}|${key}">Mark complete</button>${ls.video?'<button class="btn" data-play="'+encodeURIComponent(ls.video)+'">Play</button>':''}</div>`; sec.appendChild(row) }) ; dashboardDetails.appendChild(sec) })
+      // attach handlers
+      dashboardDetails.querySelectorAll('[data-mark]').forEach(b=> b.addEventListener('click', ()=>{ const [cid,k] = b.dataset.mark.split('|'); markLessonComplete(cid,k); openDashboardFor(cid) }))
+      dashboardDetails.querySelectorAll('[data-play]').forEach(b=> b.addEventListener('click', ()=>{ const url = decodeURIComponent(b.dataset.play); dashboardDetails.insertAdjacentHTML('beforeend', `<div style="margin-top:12px"><iframe width="100%" height="350" src="${url}" title="Lesson video" frameborder="0" allowfullscreen></iframe></div>`)}))
+    }
+
+    /* ======= Quiz ======= */
+    function openQuiz(courseId){ const c = COURSES.find(x=>x.id===courseId); if(!c) return; selectedCourse = c; modalTitle.textContent = `${c.title} — Quiz`; modalSub.textContent=''; modalBody.innerHTML = '';
+      const qlist = c.quiz || [];
+      if(qlist.length===0){ modalBody.innerHTML = '<div class="muted">No quiz for this course.</div>'; openModal(); return }
+      const form = document.createElement('form'); form.id='quizForm'; qlist.forEach((q,i)=>{ const wrap = document.createElement('div'); wrap.style.marginBottom='12px'; wrap.innerHTML = `<div><strong>Q${i+1}.</strong> ${q.q}</div>`; q.options.forEach((o,oi)=>{ const id = `q${i}_o${oi}`; wrap.innerHTML += `<div style="margin-left:8px"><label><input type="radio" name="q${i}" value="${oi}" required> ${o}</label></div>` }) ; form.appendChild(wrap) });
+      form.innerHTML += '<div style="margin-top:12px"><button class="btn btn-primary" type="submit">Submit</button></div>';
+      form.addEventListener('submit', (e)=>{ e.preventDefault(); const formd = new FormData(form); let score=0; qlist.forEach((q,i)=>{ const v = formd.get('q'+i); if(parseInt(v,10)===q.answer) score++ }); const percent = Math.round(score/qlist.length*100); modalBody.innerHTML = `<div><strong>Your Score:</strong> ${score}/${qlist.length} (${percent}%)</div><div style="margin-top:10px"><strong>Answers</strong></div>`; qlist.forEach((q,i)=>{ modalBody.innerHTML += `<div style="margin-top:8px">Q${i+1}: ${q.options[q.answer]}</div>` }); // store attempt
+        QUIZ[courseId] = QUIZ[courseId] || []; QUIZ[courseId].push({at:Date.now(),score, total:qlist.length}); write('se_quizAttempts', QUIZ); renderQuizHistory(); });
+      modalBody.appendChild(form); openModal(); }
+
+    function renderQuizHistory(){ const keys = Object.keys(QUIZ); if(keys.length===0){ quizHistory.textContent='No attempts yet'; return } quizHistory.innerHTML=''; keys.forEach(k=>{ QUIZ[k].forEach(a=>{ const d = new Date(a.at).toLocaleString(); const el = document.createElement('div'); el.textContent = `${COURSES.find(c=>c.id===k)?.title || k}: ${a.score}/${a.total} • ${d}`; quizHistory.appendChild(el) }) }) }
+
+    /* ======= Nav & views ======= */
+    function showView(name){ // updates nav classes and visibility
+      [navHome,navCourses,navDashboard,navProfile,navAdmin].forEach(n=>n.classList.remove('active'));
+      document.getElementById('dashboardView').style.display='none';
+      document.getElementById('profileView').style.display='none';
+      document.getElementById('adminView').style.display='none';
+      if(name==='home' || name==='courses'){ navHome.classList.add('active'); navCourses.classList.remove('active') }
+      if(name==='courses'){ navCourses.classList.add('active'); document.getElementById('dashboardView').style.display='none'; }
+      if(name==='dashboard'){ navDashboard.classList.add('active'); dashboardView.style.display='block' }
+      if(name==='profile'){ navProfile.classList.add('active'); profileView.style.display='block' }
+      if(name==='admin'){ navAdmin.classList.add('active'); adminView.style.display='block' }
+      if(name==='home'){ navHome.classList.add('active'); }
+    }
+
+    navHome.addEventListener('click', (e)=>{ e.preventDefault(); showView('home'); window.scrollTo({top:0,behavior:'smooth'}) })
+    navCourses.addEventListener('click', (e)=>{ e.preventDefault(); showView('courses'); window.scrollTo({top:220,behavior:'smooth'}) })
+    navDashboard.addEventListener('click', (e)=>{ e.preventDefault(); showView('dashboard'); renderEnrolled(); })
+    navProfile.addEventListener('click', (e)=>{ e.preventDefault(); showView('profile'); loadProfile(); renderQuizHistory(); })
+    navAdmin.addEventListener('click', (e)=>{ e.preventDefault(); showView('admin') })
+
+    /* ======= Event delegation for course buttons ======= */
+    coursesGrid.addEventListener('click', (e)=>{
+      const btn = e.target.closest('button'); if(!btn) return;
+      const action = btn.dataset.action; const id = btn.dataset.id;
+      if(action==='view') openCourseModal(id);
+      if(action==='enroll') enrollCourse(id);
+    })
+
+    exploreBtn.addEventListener('click', ()=>{ showView('courses'); window.scrollTo({top:220,behavior:'smooth'}) })
+
+    // search / filters
+    searchInput.addEventListener('input', ()=>{ visibleCount = 6; renderCourses() })
+    filterCategory.addEventListener('change', ()=>{ visibleCount = 6; renderCourses() })
+    document.getElementById('sortNewest').addEventListener('click', ()=>{ currentSort='newest'; renderCourses() })
+    document.getElementById('sortPopular').addEventListener('click', ()=>{ currentSort='popular'; renderCourses() })
+
+    document.getElementById('loadMore').addEventListener('click', ()=>{ visibleCount += 6; renderCourses() })
+
+    /* ======= Profile handling ======= */
+    function loadProfile(){ pname.value = USER.name || ''; pemail.value = USER.email || '' }
+    profileForm.addEventListener('submit', (e)=>{ e.preventDefault(); USER.name = pname.value; USER.email = pemail.value; write('se_user', USER); alert('Profile saved locally'); })
+
+    /* ======= Admin add course ======= */
+    adminForm.addEventListener('submit', (e)=>{ e.preventDefault(); const title = document.getElementById('c_title').value.trim(); const instructor = document.getElementById('c_instructor').value.trim(); const category = document.getElementById('c_category').value.trim(); const image = document.getElementById('c_image').value.trim(); const desc = document.getElementById('c_desc').value.trim(); if(!title||!instructor) return; const id = 'c_' + title.toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'') + '_' + Date.now(); const c = {id,title,instructor,category,image,desc, rating:4.5,length:'1h 20m', popular:false, syllabus:[], quiz:[]}; COURSES.unshift(c); write('se_courses', COURSES); renderFilters(); renderCourses(); alert('Course added (persisted to localStorage)'); adminForm.reset() })
+
+    /* ======= Startup render ======= */
+    renderFilters(); renderFeatured(); renderCourses(); renderEnrolled(); renderQuizHistory(); loadProfile();
+
+    // attach dynamic handlers for featured
+    featuredView.addEventListener('click', ()=>{ const f = COURSES.find(c=>c.popular) || COURSES[0]; if(f) openCourseModal(f.id) })
+
+    // keyboard accessibility: Esc closes modal
+    document.addEventListener('keydown', (e)=>{ if(e.key==='Escape' && overlay.classList.contains('open')) closeModalFn() })
+
+    // make sure progress bars animate after render
+    setTimeout(()=>{ document.querySelectorAll('.progress > span').forEach(s=>{ s.style.width = s.style.width }) }, 100)
+
+  </script>
+</body>
+</html>

@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Smart Real-Time Chat (Front-End)</title>
+  <style>
+    :root{
+      --bg1: linear-gradient(135deg,#0f172a 0%, #071430 50%, #0b3a54 100%);
+      --glass: rgba(255,255,255,0.06);
+      --accent: #6ee7b7;
+      --accent-2: #60a5fa;
+      --msg-sent: #0ea5a5;
+      --msg-recv: #334155;
+      --text: #e6eef8;
+      --muted: #9fb0c8;
+      font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;min-height:100vh;background:var(--bg1);color:var(--text);display:flex;align-items:center;justify-content:center;padding:20px;
+    }
+
+    /* Container */
+    .app{
+      width:100%;max-width:1100px;height:80vh;background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.02));border-radius:16px;backdrop-filter: blur(8px);box-shadow:0 10px 30px rgba(2,6,23,0.6);overflow:hidden;display:grid;grid-template-columns:280px 1fr;}
+
+    /* Left panel */
+    .panel{padding:18px;border-right:1px solid rgba(255,255,255,0.03);display:flex;flex-direction:column;gap:12px}
+    .brand{display:flex;align-items:center;gap:12px}
+    .logo{width:46px;height:46px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:flex;align-items:center;justify-content:center;font-weight:700;color:#04263b}
+    .brand h1{font-size:16px;margin:0}
+    .status{font-size:12px;color:var(--muted)}
+
+    .online-list{flex:1;overflow:auto;padding-top:6px}
+    .user-row{display:flex;align-items:center;gap:10px;padding:8px;border-radius:8px;transition:background .15s}
+    .user-row:hover{background:rgba(255,255,255,0.02)}
+    .avatar{width:40px;height:40px;border-radius:10px;background:rgba(255,255,255,0.03);display:flex;align-items:center;justify-content:center;font-weight:700}
+    .user-meta{flex:1}
+    .user-name{font-size:14px}
+    .user-sub{font-size:12px;color:var(--muted)}
+
+    .controls{display:flex;gap:8px;align-items:center}
+    .btn{background:var(--glass);border:1px solid rgba(255,255,255,0.03);padding:8px 10px;border-radius:8px;cursor:pointer}
+    .toggle{margin-left:auto}
+
+    /* Right / Chat area */
+    .chat-area{display:flex;flex-direction:column;height:100%}
+    .topbar{display:flex;align-items:center;gap:14px;padding:12px 18px;border-bottom:1px solid rgba(255,255,255,0.02);background:linear-gradient(180deg, rgba(255,255,255,0.01), transparent)}
+    .topbar h2{margin:0;font-size:16px}
+    .topbar .meta{font-size:13px;color:var(--muted)}
+
+    .messages{flex:1;padding:18px;overflow:auto;display:flex;flex-direction:column;gap:12px}
+
+    .msg{max-width:66%;padding:10px 12px;border-radius:12px;box-shadow:0 6px 18px rgba(2,6,23,0.4);opacity:0;transform:translateY(6px);animation:fadeIn .25s ease forwards}
+    @keyframes fadeIn{to{opacity:1;transform:none}}
+
+    .sent{margin-left:auto;background:linear-gradient(135deg,var(--msg-sent), #10b981);color:#04263b}
+    .recv{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));color:var(--text);border:1px solid rgba(255,255,255,0.03)}
+
+    .msg .meta{font-size:12px;color:rgba(255,255,255,0.7);margin-bottom:6px;display:flex;align-items:center;gap:8px}
+    .msg .time{font-size:11px;color:var(--muted)}
+
+    .input-area{padding:14px;border-top:1px solid rgba(255,255,255,0.02);display:flex;gap:8px;align-items:center}
+    .text-input{flex:1;padding:12px;border-radius:12px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.04);outline:none;color:var(--text)}
+    .text-input:focus{box-shadow:0 8px 30px rgba(2,6,23,0.6);transform:translateY(-1px)}
+    .send-btn{padding:10px 14px;border-radius:12px;border:none;background:linear-gradient(90deg,var(--accent),var(--accent-2));color:#04263b;font-weight:700;cursor:pointer}
+
+    .typing{font-size:13px;color:var(--muted);padding-left:8px}
+
+    /* Login overlay */
+    .overlay{position:fixed;inset:0;background:linear-gradient(180deg, rgba(2,6,23,0.75), rgba(2,6,23,0.85));display:flex;align-items:center;justify-content:center}
+    .login-card{width:360px;padding:22px;border-radius:12px;background:rgba(255,255,255,0.03);box-shadow:0 10px 40px rgba(2,6,23,0.7);backdrop-filter:blur(6px)}
+    .login-card h3{margin:0 0 6px 0}
+    .login-card p{margin:0 0 18px 0;color:var(--muted)}
+    .login-card input{width:100%;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:var(--text);margin-bottom:10px}
+    .login-card .enter{width:100%;padding:12px;border-radius:10px;border:none;background:linear-gradient(90deg,var(--accent),var(--accent-2));color:#04263b;font-weight:700;cursor:pointer}
+
+    /* Emoji picker small */
+    .emoji-picker{position:absolute;background:rgba(255,255,255,0.03);border-radius:10px;padding:8px;display:grid;grid-template-columns:repeat(8,32px);gap:6px;border:1px solid rgba(255,255,255,0.03)}
+    .emoji-btn{cursor:pointer;font-size:20px;line-height:28px;text-align:center}
+
+    /* small screens */
+    @media (max-width:800px){.app{grid-template-columns:1fr}.panel{display:none}.topbar{padding:10px}.messages{padding:12px}.login-card{width:92%}}
+  </style>
+</head>
+<body>
+  <div class="app" id="app">
+    <aside class="panel">
+      <div class="brand">
+        <div class="logo">SC</div>
+        <div>
+          <h1>Smart Chat</h1>
+          <div class="status">Real-time front-end demo</div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <div class="btn" id="refreshBtn">Refresh</div>
+        <div class="btn toggle" id="themeToggle">Dark/Light</div>
+      </div>
+
+      <div style="margin-top:8px;color:var(--muted);font-size:13px">Online — <span id="onlineCount">0</span></div>
+      <div class="online-list" id="onlineList"></div>
+
+      <div style="font-size:13px;color:var(--muted);padding-top:8px">Tip: open multiple tabs to simulate multiple users.</div>
+    </aside>
+
+    <main class="chat-area">
+      <div class="topbar">
+        <div>
+          <h2 id="roomTitle">Chat Room</h2>
+          <div class="meta">Chat Room — <span id="metaOnline">0</span> Online</div>
+        </div>
+        <div style="margin-left:auto;display:flex;gap:8px;align-items:center">
+          <div class="meta" id="meLabel"></div>
+        </div>
+      </div>
+
+      <div class="messages" id="messages"></div>
+
+      <div class="typing" id="typingIndicator" style="display:none">Someone is typing...</div>
+
+      <div class="input-area">
+        <button class="btn" id="emojiToggle">😀</button>
+        <input id="textInput" class="text-input" placeholder="Type a message..." autocomplete="off" />
+        <button id="sendBtn" class="send-btn">Send</button>
+      </div>
+    </main>
+  </div>
+
+  <!-- Login overlay -->
+  <div class="overlay" id="loginOverlay">
+    <div class="login-card" role="dialog" aria-modal="true">
+      <h3>Enter chat</h3>
+      <p>Choose a display name to join the room</p>
+      <input id="nameInput" placeholder="Your name" maxlength="20" />
+      <div style="display:flex;gap:8px">
+        <input id="colorInput" type="color" value="#60a5fa" style="flex:1;" />
+        <button class="enter" id="enterBtn">Join</button>
+      </div>
+      <div style="margin-top:10px;font-size:12px;color:var(--muted)">This demo uses <strong>BroadcastChannel</strong> to simulate real-time between tabs. Works on modern browsers.</div>
+    </div>
+  </div>
+
+  <!-- Emoji picker (hidden) -->
+  <div id="emojiPicker" class="emoji-picker" style="display:none">
+    <!-- simple emoji set -->
+  </div>
+
+  <audio id="notifSound" preload="auto"></audio>
+
+  <script>
+    // ----- Basic app state -----
+    const bc = ('BroadcastChannel' in window) ? new BroadcastChannel('smart-chat') : null;
+    const messagesEl = document.getElementById('messages');
+    const onlineListEl = document.getElementById('onlineList');
+    const onlineCountEl = document.getElementById('onlineCount');
+    const metaOnlineEl = document.getElementById('metaOnline');
+    const loginOverlay = document.getElementById('loginOverlay');
+    const nameInput = document.getElementById('nameInput');
+    const colorInput = document.getElementById('colorInput');
+    const enterBtn = document.getElementById('enterBtn');
+    const textInput = document.getElementById('textInput');
+    const sendBtn = document.getElementById('sendBtn');
+    const meLabel = document.getElementById('meLabel');
+    const typingIndicator = document.getElementById('typingIndicator');
+    const emojiPicker = document.getElementById('emojiPicker');
+    const emojiToggle = document.getElementById('emojiToggle');
+    const notifSoundEl = document.getElementById('notifSound');
+
+    // small beep using WebAudio
+    function playBeep(){
+      try{
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = 'sine'; o.frequency.value = 880;
+        g.gain.value = 0.06;
+        o.connect(g); g.connect(ctx.destination);
+        o.start(); setTimeout(()=>{o.stop(); ctx.close();}, 120);
+      }catch(e){/* ignore */}
+    }
+
+    // emoji list
+    const emojis = ['😀','😁','😂','😊','😍','😎','🤩','😅','🤣','🙃','😉','😇','😜','🤗','👍','🙏','🔥','✨','💬','👏'];
+    emojis.forEach(e=>{const b=document.createElement('div');b.className='emoji-btn';b.textContent=e;b.addEventListener('click',()=>{textInput.value += e; emojiPicker.style.display='none'; textInput.focus();});emojiPicker.appendChild(b)});
+
+    // presence tracking
+    const PRESENCE_KEY = 'smartchat_presence';
+    const HEARTBEAT_MS = 4000;
+    let me = null; // {name, color, id}
+    let online = {}; // id -> {name,color,lastSeen}
+
+    function uid(){return Math.random().toString(36).slice(2,9)}
+
+    function sendPresence(){
+      if(!me) return;
+      const payload = {type:'presence',id:me.id,name:me.name,color:me.color,ts:Date.now()};
+      if(bc) bc.postMessage(payload);
+      // also save to localStorage as fallback
+      localStorage.setItem(PRESENCE_KEY, JSON.stringify(payload));
+    }
+
+    function cleanOnline(){
+      const now = Date.now();
+      for(const id of Object.keys(online)){
+        if(now - online[id].lastSeen > HEARTBEAT_MS*3) delete online[id];
+      }
+      renderOnline();
+    }
+
+    function renderOnline(){
+      onlineListEl.innerHTML='';
+      const keys = Object.keys(online);
+      onlineCountEl.textContent = keys.length;
+      metaOnlineEl.textContent = keys.length;
+      keys.sort((a,b)=>online[a].name.localeCompare(online[b].name)).forEach(id=>{
+        const u = online[id];
+        const row = document.createElement('div');row.className='user-row';
+        const av=document.createElement('div');av.className='avatar';av.style.background=u.color;av.textContent=u.name.split(' ').map(s=>s[0]).slice(0,2).join('');
+        const meta=document.createElement('div');meta.className='user-meta';meta.innerHTML=`<div class='user-name'>${u.name}</div><div class='user-sub'>${(Date.now()-u.lastSeen<8000)?'online':'seen recently'}</div>`;
+        row.appendChild(av);row.appendChild(meta);onlineListEl.appendChild(row);
+      })
+    }
+
+    // messaging
+    function sendMessage(text){
+      if(!me) return; if(!text.trim()) return;
+      const msg = {type:'message',id:uid(),from:me.id,name:me.name,color:me.color,text:text,ts:Date.now()};
+      if(bc) bc.postMessage(msg);
+      renderMessage(msg,true);
+      playBeep();
+    }
+
+    function renderMessage(msg,isLocal=false){
+      const el = document.createElement('div');el.className='msg '+(msg.from===me.id? 'sent':'recv');
+      const meta = document.createElement('div');meta.className='meta';
+      const av = document.createElement('span');av.style.background = msg.color;av.style.padding='6px';av.style.borderRadius='8px';av.textContent = msg.name.split(' ').map(s=>s[0]).slice(0,2).join('');
+      meta.innerHTML = `<strong style='margin-right:8px'>${escapeHtml(msg.name)}</strong> <span class='time'>${new Date(msg.ts).toLocaleTimeString()}</span>`;
+      el.appendChild(meta);
+      const text = document.createElement('div');text.innerHTML = linkify(escapeHtml(msg.text));text.style.marginTop='4px';el.appendChild(text);
+      messagesEl.appendChild(el);
+      autoScroll();
+    }
+
+    function autoScroll(){
+      messagesEl.scrollTo({top: messagesEl.scrollHeight,behavior:'smooth'});
+    }
+
+    // typing indicator
+    let typingTimeout = null;
+    function notifyTyping(){
+      if(!me) return;
+      if(bc) bc.postMessage({type:'typing',id:me.id,name:me.name,ts:Date.now()});
+    }
+
+    function showTyping(name){
+      typingIndicator.style.display='block';typingIndicator.textContent = name + ' is typing...';
+      clearTimeout(typingTimeout);
+      typingTimeout = setTimeout(()=>{typingIndicator.style.display='none'},1200);
+    }
+
+    // safety small helpers
+    function escapeHtml(s){return s.replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+    function linkify(text){return text.replace(/(https?:\/\/[^\s]+)/g, '<a href="$1" target="_blank">$1</a>')}
+
+    // event handlers
+    sendBtn.addEventListener('click', ()=>{sendMessage(textInput.value); textInput.value='';});
+    textInput.addEventListener('keydown', (e)=>{ if(e.key==='Enter'){ e.preventDefault(); sendMessage(textInput.value); textInput.value=''; } else { notifyTyping(); }});
+    textInput.addEventListener('input', ()=>{ notifyTyping(); });
+
+    emojiToggle.addEventListener('click', (e)=>{ emojiPicker.style.display = emojiPicker.style.display==='none'?'grid':'none'; const r = emojiToggle.getBoundingClientRect(); emojiPicker.style.left = (r.left)+'px'; emojiPicker.style.top = (r.bottom+8)+'px'; });
+
+    document.getElementById('refreshBtn').addEventListener('click', ()=>{ renderOnline(); });
+    document.getElementById('themeToggle').addEventListener('click', ()=>{ document.body.classList.toggle('light'); if(document.body.classList.contains('light')){document.documentElement.style.setProperty('--bg1','linear-gradient(135deg,#f8fafc,#e6eef8)');document.documentElement.style.setProperty('--text','#05233b');} else {document.documentElement.style.setProperty('--bg1','linear-gradient(135deg,#0f172a,#071430)');document.documentElement.style.setProperty('--text','#e6eef8');}});
+
+    // BroadcastChannel handling
+    if(bc){
+      bc.onmessage = (ev)=>{ const data = ev.data; if(!data||!data.type) return; switch(data.type){
+        case 'presence': online[data.id] = {name:data.name,color:data.color,lastSeen:Date.now()}; renderOnline(); break;
+        case 'message': if(data.from !== (me && me.id)) { renderMessage(data,false); playBeep(); } break;
+        case 'typing': if(me && data.id !== me.id) { showTyping(data.name); } break;
+      }};
+    }
+
+    // Also listen to localStorage fallback for presence
+    window.addEventListener('storage', (e)=>{ if(e.key===PRESENCE_KEY && e.newValue){ const data = JSON.parse(e.newValue); online[data.id] = {name:data.name,color:data.color,lastSeen:Date.now()}; renderOnline(); }});
+
+    // heartbeat
+    setInterval(()=>{ sendPresence(); cleanOnline(); }, HEARTBEAT_MS);
+
+    // initial presence from other tabs (load existing localStorage)
+    (function hydrateFromStorage(){ const p = localStorage.getItem(PRESENCE_KEY); if(p){ try{ const data = JSON.parse(p); online[data.id]={name:data.name,color:data.color,lastSeen:Date.now()}; }catch(e){}} renderOnline(); })();
+
+    // join flow
+    enterBtn.addEventListener('click', ()=>{ const name = nameInput.value.trim() || 'Guest'; const color = colorInput.value || '#60a5fa'; me = {id:uid(),name, color}; loginOverlay.style.display='none'; meLabel.textContent = 'You: ' + me.name; sendPresence(); if(bc) bc.postMessage({type:'announce',id:me.id,name:me.name,color:me.color});
+      // welcome message
+      renderMessage({type:'message',id:'sys'+Date.now(),from:'system',name:'System',color:'#334155',text:`${me.name} joined the room`,ts:Date.now()});
+    });
+
+    // utility: announce presence when new tab loads
+    window.addEventListener('load', ()=>{ nameInput.focus(); });
+
+    // small UX: auto-scroll to bottom when clicking messages container
+    messagesEl.addEventListener('click', ()=>{ autoScroll(); });
+
+    // helper: prevent XSS from names
+    function safeName(n){return escapeHtml(n)}
+
+    // instructions: if BroadcastChannel not supported
+    if(!bc){ console.warn('BroadcastChannel not supported — multi-tab simulation may not work.'); }
+
+    // quick demo content
+    setTimeout(()=>{ renderMessage({type:'message',id:'w1',from:'sys',name:'System',color:'#334155',text:'Welcome! Open multiple tabs to simulate other users and try typing.',ts:Date.now()}); },400);
+
+  </script>
+</body>
+</html>
